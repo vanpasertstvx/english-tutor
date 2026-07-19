@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1a1f3d">
+<title>ครูอิ๋ม — English Tutor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1a1f3d;        /* deep notebook ink */
+  --ink-soft:#2a3054;
+  --paper:#f7f5ef;      /* notebook paper */
+  --marker:#ffd84d;     /* yellow highlighter */
+  --marker-soft:#ffe98a;
+  --mint:#5fd4a8;       /* correct */
+  --coral:#ff7a6e;      /* wrong */
+  --line:#e3dfd2;
+  --muted:#8a8fa8;
+  --radius:18px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:'IBM Plex Sans Thai',sans-serif;
+  background:var(--ink);
+  color:var(--paper);
+  min-height:100dvh;
+  display:flex;flex-direction:column;
+}
+.en{font-family:'Fredoka','IBM Plex Sans Thai',sans-serif}
+
+/* ---------- highlighter signature ---------- */
+.hl{position:relative;display:inline-block;color:var(--ink);z-index:0;padding:0 .15em}
+.hl::before{
+  content:"";position:absolute;inset:8% -2% 4% -2%;
+  background:var(--marker);z-index:-1;border-radius:4px;
+  transform:skew(-6deg) scaleX(0);transform-origin:left;
+  animation:swipe .5s .2s ease forwards;
+}
+@keyframes swipe{to{transform:skew(-6deg) scaleX(1)}}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+
+/* ---------- layout ---------- */
+header{
+  padding:calc(env(safe-area-inset-top) + 16px) 20px 12px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.brand{font-family:'Fredoka';font-size:1.25rem;font-weight:600;letter-spacing:.02em}
+.brand small{display:block;font-family:'IBM Plex Sans Thai';font-size:.7rem;font-weight:500;color:var(--muted);letter-spacing:0}
+.streak{
+  background:var(--ink-soft);border-radius:999px;padding:7px 14px;
+  font-size:.85rem;font-weight:600;display:flex;align-items:center;gap:6px;
+}
+main{flex:1;overflow-y:auto;padding:8px 20px calc(env(safe-area-inset-bottom) + 88px)}
+.screen{display:none;animation:fadein .25s ease}
+.screen.active{display:block}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ---------- cards ---------- */
+.card{
+  background:var(--paper);color:var(--ink);
+  border-radius:var(--radius);padding:20px;margin-bottom:14px;
+  box-shadow:0 4px 0 rgba(0,0,0,.25);
+}
+.card h2{font-size:1.05rem;margin-bottom:8px}
+.card p{font-size:.92rem;line-height:1.65}
+.muted{color:var(--muted);font-size:.8rem}
+
+/* ---------- progress ---------- */
+.pgbar{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin:10px 0 4px}
+.pgbar>i{display:block;height:100%;background:var(--marker);border-radius:99px;transition:width .6s ease}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border:none;border-radius:14px;padding:14px 20px;
+  font-family:inherit;font-size:.95rem;font-weight:600;cursor:pointer;
+  background:var(--marker);color:var(--ink);width:100%;
+  box-shadow:0 3px 0 #d9b32e;transition:transform .08s;
+}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #d9b32e}
+.btn.ghost{background:var(--ink-soft);color:var(--paper);box-shadow:0 3px 0 #10142b}
+.btn.small{width:auto;padding:9px 16px;font-size:.85rem}
+.btn.mint{background:var(--mint);box-shadow:0 3px 0 #3fae85}
+.btn:disabled{opacity:.45;pointer-events:none}
+
+/* ---------- bottom nav ---------- */
+nav{
+  position:fixed;left:0;right:0;bottom:0;
+  background:var(--ink-soft);
+  display:flex;justify-content:space-around;
+  padding:8px 6px calc(env(safe-area-inset-bottom) + 8px);
+  border-top:1px solid rgba(255,255,255,.06);
+}
+nav button{
+  background:none;border:none;color:var(--muted);
+  font-family:inherit;font-size:.68rem;font-weight:600;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 10px;border-radius:12px;
+}
+nav button .ic{font-size:1.25rem;line-height:1}
+nav button.on{color:var(--marker)}
+
+/* ---------- lesson list ---------- */
+.week{margin-bottom:18px}
+.week-tag{
+  font-size:.72rem;font-weight:700;letter-spacing:.08em;color:var(--marker);
+  text-transform:uppercase;margin-bottom:8px;
+}
+.lesson{
+  background:var(--paper);color:var(--ink);border-radius:14px;
+  padding:14px 16px;margin-bottom:8px;display:flex;align-items:center;gap:12px;cursor:pointer;
+  box-shadow:0 3px 0 rgba(0,0,0,.22);
+}
+.lesson .dot{
+  width:34px;height:34px;border-radius:50%;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--line);font-weight:700;font-size:.85rem;
+}
+.lesson.done .dot{background:var(--mint);color:#fff}
+.lesson .t{flex:1}
+.lesson .t b{display:block;font-size:.92rem}
+.lesson .t span{font-size:.75rem;color:var(--muted)}
+
+/* ---------- lesson detail ---------- */
+.example{
+  background:#fff;border:1.5px dashed var(--line);border-radius:12px;
+  padding:12px 14px;margin:10px 0;display:flex;align-items:center;gap:10px;
+}
+.example .txt{flex:1}
+.example .en-line{font-family:'Fredoka';font-size:1.02rem;font-weight:500}
+.example .th-line{font-size:.8rem;color:var(--muted);margin-top:2px}
+.spk{
+  border:none;background:var(--marker-soft);width:38px;height:38px;border-radius:50%;
+  font-size:1.05rem;cursor:pointer;flex:none;
+}
+.tip{
+  background:var(--marker-soft);border-radius:12px;padding:12px 14px;
+  font-size:.85rem;line-height:1.6;margin-top:12px;color:var(--ink);
+}
+
+/* ---------- flashcards ---------- */
+.fc-stage{perspective:1200px;margin:8px 0 14px}
+.fc{
+  position:relative;width:100%;height:230px;cursor:pointer;
+  transform-style:preserve-3d;transition:transform .5s cubic-bezier(.4,1.4,.6,1);
+}
+.fc.flip{transform:rotateY(180deg)}
+.fc .face{
+  position:absolute;inset:0;border-radius:20px;backface-visibility:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  padding:20px;text-align:center;
+}
+.fc .front{background:var(--paper);color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.fc .back{background:var(--marker);color:var(--ink);transform:rotateY(180deg);box-shadow:0 5px 0 #d9b32e}
+.fc .word{font-family:'Fredoka';font-size:2rem;font-weight:600}
+.fc .phon{font-size:.85rem;color:var(--muted)}
+.fc .mean{font-size:1.3rem;font-weight:700}
+.fc .sample{font-size:.85rem;opacity:.8}
+.fc-nav{display:flex;gap:10px}
+.fc-nav .btn{flex:1}
+.fc-count{text-align:center;font-size:.8rem;color:var(--muted);margin-bottom:8px}
+
+/* ---------- quiz ---------- */
+.q-word{font-family:'Fredoka';font-size:1.6rem;font-weight:600;text-align:center;margin:6px 0 16px}
+.opt{
+  width:100%;background:#fff;border:2px solid var(--line);border-radius:14px;
+  padding:14px;margin-bottom:10px;font-family:inherit;font-size:.95rem;font-weight:600;
+  cursor:pointer;text-align:left;color:var(--ink);transition:all .15s;
+}
+.opt.correct{border-color:var(--mint);background:#e8faf2}
+.opt.wrong{border-color:var(--coral);background:#ffefed}
+.q-result{text-align:center;padding:10px 0}
+.q-result .big{font-size:2.6rem}
+
+/* ---------- speaking ---------- */
+.target{
+  font-family:'Fredoka';font-size:1.35rem;font-weight:600;text-align:center;
+  margin:14px 0 4px;color:var(--ink);
+}
+.target-th{text-align:center;font-size:.85rem;color:var(--muted);margin-bottom:14px}
+.mic{
+  width:84px;height:84px;border-radius:50%;border:none;cursor:pointer;
+  background:var(--marker);font-size:2rem;display:block;margin:14px auto;
+  box-shadow:0 4px 0 #d9b32e;transition:transform .1s;
+}
+.mic.rec{background:var(--coral);box-shadow:0 4px 0 #d14f44;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.07)}}
+.heard{
+  min-height:44px;text-align:center;font-size:.95rem;color:var(--ink);
+  background:#fff;border-radius:12px;padding:10px;margin-top:8px;border:1.5px dashed var(--line);
+}
+.verdict{text-align:center;font-weight:700;margin-top:10px;font-size:1rem}
+.verdict.ok{color:#1e8f66}.verdict.no{color:#d14f44}
+.chip-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.chip{
+  background:var(--ink-soft);color:var(--paper);border:none;border-radius:99px;
+  padding:8px 14px;font-family:inherit;font-size:.78rem;font-weight:600;cursor:pointer;
+}
+.chip.on{background:var(--marker);color:var(--ink)}
+
+/* ---------- toast ---------- */
+#toast{
+  position:fixed;left:50%;bottom:100px;transform:translateX(-50%) translateY(20px);
+  background:var(--paper);color:var(--ink);padding:10px 18px;border-radius:99px;
+  font-size:.85rem;font-weight:600;opacity:0;pointer-events:none;transition:all .3s;
+  box-shadow:0 4px 14px rgba(0,0,0,.35);white-space:nowrap;z-index:99;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.back-row{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.back-row .btn{width:auto}
+.hero-en{font-family:'Fredoka';font-size:1.7rem;font-weight:600;line-height:1.3;margin:6px 0 4px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand en">Kru<span style="color:var(--marker)">English</span>
+    <small>ครูสอนอังกฤษส่วนตัวของฉัน</small>
+  </div>
+  <div class="streak">🔥 <span id="streakN">0</span> วัน</div>
+</header>
+
+<main>
+
+<!-- ============ HOME ============ -->
+<section class="screen active" id="scr-home">
+  <div class="card">
+    <p class="muted">วันนี้เรียนกันเถอะ ✏️</p>
+    <div class="hero-en">Let's <span class="hl">learn English</span>!</div>
+    <p style="margin-top:6px">แผน 3 เดือนแรก: พื้นฐานแน่น → เล่าเรื่องได้ → สนทนาจริง</p>
+    <div class="pgbar"><i id="homePg" style="width:0%"></i></div>
+    <p class="muted"><span id="homePgTxt">0</span>% ของเดือนที่ 1</p>
+    <button class="btn" style="margin-top:12px" onclick="go('lessons')">▶ เรียนต่อ</button>
+  </div>
+  <div class="card">
+    <h2>ทางลัดวันนี้</h2>
+    <div style="display:flex;gap:10px;margin-top:10px">
+      <button class="btn ghost" style="flex:1" onclick="go('cards')">🃏 ท่องศัพท์</button>
+      <button class="btn ghost" style="flex:1" onclick="go('speak')">🎤 ฝึกพูด</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>เคล็ดลับ</h2>
+    <p>ฝึกวันละ 20–30 นาทีทุกวัน ดีกว่าอัดวันเดียว 3 ชั่วโมงนะคะ ความสม่ำเสมอสำคัญที่สุด 💛</p>
+  </div>
+</section>
+
+<!-- ============ LESSONS ============ -->
+<section class="screen" id="scr-lessons">
+  <div id="lessonList"></div>
+</section>
+
+<!-- ============ LESSON DETAIL ============ -->
+<section class="screen" id="scr-lesson">
+  <div class="back-row">
+    <button class="btn ghost small" onclick="go('lessons')">← กลับ</button>
+  </div>
+  <div class="card" id="lessonBody"></div>
+  <button class="btn mint" id="lessonDoneBtn">✓ เรียนจบบทนี้แล้ว</button>
+</section>
+
+<!-- ============ FLASHCARDS ============ -->
+<section class="screen" id="scr-cards">
+  <div class="card" style="padding:14px 16px">
+    <div class="chip-row" id="deckChips" style="justify-content:flex-start;margin-top:0"></div>
+  </div>
+  <p class="fc-count" id="fcCount"></p>
+  <div class="fc-stage">
+    <div class="fc" id="fc" onclick="this.classList.toggle('flip')">
+      <div class="face front">
+        <div class="word en" id="fcWord"></div>
+        <div class="phon" id="fcPhon"></div>
+        <button class="spk" onclick="event.stopPropagation();speakWord()">🔊</button>
+        <p class="muted">แตะการ์ดเพื่อดูคำแปล</p>
+      </div>
+      <div class="face back">
+        <div class="mean" id="fcMean"></div>
+        <div class="sample en" id="fcSample"></div>
+        <div class="sample" id="fcSampleTh" style="opacity:.65"></div>
+      </div>
+    </div>
+  </div>
+  <div class="fc-nav">
+    <button class="btn ghost" onclick="fcMove(-1)">← ก่อนหน้า</button>
+    <button class="btn" onclick="fcMove(1)">ถัดไป →</button>
+  </div>
+</section>
+
+<!-- ============ QUIZ ============ -->
+<section class="screen" id="scr-quiz">
+  <div class="card" id="quizCard">
+    <p class="muted" id="quizProg"></p>
+    <div class="q-word en" id="quizWord"></div>
+    <div id="quizOpts"></div>
+  </div>
+</section>
+
+<!-- ============ SPEAKING ============ -->
+<section class="screen" id="scr-speak">
+  <div class="card">
+    <p class="muted">พูดประโยคนี้ใส่ไมค์ 👇 (แตะปุ่มไมค์ก่อนพูด)</p>
+    <div class="target" id="spkTarget"></div>
+    <div class="target-th" id="spkTargetTh"></div>
+    <button class="spk" style="display:block;margin:0 auto" onclick="speakTarget()">🔊 ฟังตัวอย่าง</button>
+    <button class="mic" id="micBtn" onclick="toggleRec()">🎤</button>
+    <div class="heard" id="heard">ผลที่ระบบได้ยินจะขึ้นตรงนี้…</div>
+    <div class="verdict" id="verdict"></div>
+    <div class="chip-row">
+      <button class="chip" onclick="spkMove(-1)">← ประโยคก่อน</button>
+      <button class="chip" onclick="spkMove(1)">ประโยคถัดไป →</button>
+    </div>
+    <p class="muted" style="margin-top:12px;text-align:center" id="spkNote"></p>
+  </div>
+</section>
+
+</main>
+
+<nav>
+  <button data-s="home" class="on"><span class="ic">🏠</span>หน้าแรก</button>
+  <button data-s="lessons"><span class="ic">📚</span>บทเรียน</button>
+  <button data-s="cards"><span class="ic">🃏</span>คำศัพท์</button>
+  <button data-s="quiz"><span class="ic">✍️</span>ควิซ</button>
+  <button data-s="speak"><span class="ic">🎤</span>ฝึกพูด</button>
+</nav>
+
+<div id="toast"></div>
+
+<script>
+/* ================= STORAGE (safe wrapper) ================= */
+const mem={};
+const store={
+  get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return k in mem?mem[k]:d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){mem[k]=v}}
+};
+
+/* ================= DATA ================= */
+const LESSONS=[
+ {week:"สัปดาห์ที่ 1 — ประโยคพื้นฐาน I am / You are",items:[
+  {id:"l1",title:"I am… ฉันเป็น/ฉันคือ",sub:"ประโยคแรกของทุกคน",
+   body:`<h2>บทที่ 1: I am…</h2>
+   <p>ประโยคพื้นฐานที่สุดในภาษาอังกฤษ ใช้บอกว่า "ฉันเป็น / ฉันคือ / ฉันรู้สึก" อะไร</p>
+   <div class="tip">💡 <b>am</b> ใช้กับ <b>I</b> เท่านั้น พูดย่อได้เป็น <b>I'm</b> (ไอม์)</div>`,
+   ex:[["I am a banker.","ฉันเป็นพนักงานธนาคาร"],["I am from Laos.","ฉันมาจากลาว"],["I am happy today.","วันนี้ฉันมีความสุข"],["I'm tired.","ฉันเหนื่อย"]]},
+  {id:"l2",title:"You are / He is / She is",sub:"บอกว่าคนอื่นเป็นอะไร",
+   body:`<h2>บทที่ 2: You are / He is / She is</h2>
+   <p>เปลี่ยนคนพูดถึง กริยา be ก็เปลี่ยนตาม:</p>
+   <p style="margin-top:6px">• <b>You are</b> = คุณเป็น (ย่อ You're)<br>• <b>He is</b> = เขา(ผู้ชาย)เป็น (ย่อ He's)<br>• <b>She is</b> = เธอ(ผู้หญิง)เป็น (ย่อ She's)<br>• <b>It is</b> = มันเป็น (ย่อ It's)</p>
+   <div class="tip">💡 จำง่าย ๆ: I → am | You/We/They → are | He/She/It → is</div>`,
+   ex:[["You are my friend.","คุณเป็นเพื่อนของฉัน"],["He is a teacher.","เขาเป็นครู"],["She is very kind.","เธอใจดีมาก"],["It is hot today.","วันนี้อากาศร้อน"]]},
+  {id:"l3",title:"ประโยคปฏิเสธ (not)",sub:"ฉันไม่ใช่… เขาไม่ได้…",
+   body:`<h2>บทที่ 3: ปฏิเสธด้วย not</h2>
+   <p>อยากบอกว่า "ไม่" แค่เติม <b>not</b> หลัง am/is/are</p>
+   <div class="tip">💡 is not = isn't | are not = aren't</div>`,
+   ex:[["I am not busy.","ฉันไม่ยุ่ง"],["He is not here.","เขาไม่อยู่ที่นี่"],["She isn't my sister.","เธอไม่ใช่น้องสาวฉัน"],["They aren't ready.","พวกเขายังไม่พร้อม"]]},
+  {id:"l4",title:"ประโยคคำถาม Are you…?",sub:"ถามว่า ใช่ไหม?",
+   body:`<h2>บทที่ 4: ตั้งคำถาม</h2>
+   <p>อยากถาม แค่สลับที่: เอา am/is/are ขึ้นหน้า</p>
+   <p style="margin-top:6px">You are happy. → <b>Are you happy?</b><br>ตอบ: Yes, I am. / No, I'm not.</p>`,
+   ex:[["Are you okay?","คุณโอเคไหม?"],["Is he your boss?","เขาเป็นหัวหน้าคุณเหรอ?"],["Is it far?","มันไกลไหม?"],["Are they open today?","วันนี้เขาเปิดไหม?"]]},
+ ]},
+ {week:"สัปดาห์ที่ 2 — กริยาทั่วไป (Present Simple)",items:[
+  {id:"l5",title:"I work / I eat / I go",sub:"บอกสิ่งที่ทำเป็นประจำ",
+   body:`<h2>บทที่ 5: กริยาปัจจุบัน</h2>
+   <p>บอกสิ่งที่ทำประจำ ใช้กริยาช่องแรกตรง ๆ เลย</p>
+   <div class="tip">💡 He/She/It ต้องเติม <b>-s</b> ท้ายกริยา: He work<b>s</b>, She eat<b>s</b></div>`,
+   ex:[["I work at a bank.","ฉันทำงานที่ธนาคาร"],["I eat rice every day.","ฉันกินข้าวทุกวัน"],["She goes to work by car.","เธอไปทำงานโดยรถยนต์"],["He likes coffee.","เขาชอบกาแฟ"]]},
+  {id:"l6",title:"ปฏิเสธด้วย don't / doesn't",sub:"ฉันไม่กิน เขาไม่ชอบ",
+   body:`<h2>บทที่ 6: don't / doesn't</h2>
+   <p>ปฏิเสธกริยาทั่วไป ใช้ <b>don't</b> (I/You/We/They) หรือ <b>doesn't</b> (He/She/It)</p>
+   <div class="tip">💡 หลัง doesn't กริยาไม่ต้องเติม s: She doesn't like<s>s</s></div>`,
+   ex:[["I don't smoke.","ฉันไม่สูบบุหรี่"],["I don't understand.","ฉันไม่เข้าใจ"],["He doesn't eat spicy food.","เขาไม่กินเผ็ด"],["We don't work on Sunday.","เราไม่ทำงานวันอาทิตย์"]]},
+  {id:"l7",title:"คำถาม Do you…?",sub:"คุณ…ไหม?",
+   body:`<h2>บทที่ 7: Do you…? / Does she…?</h2>
+   <p>ถามเรื่องกิจวัตร เอา Do/Does ขึ้นหน้า</p>
+   <p style="margin-top:6px">ตอบสั้น ๆ: Yes, I do. / No, I don't.</p>`,
+   ex:[["Do you speak English?","คุณพูดภาษาอังกฤษไหม?"],["Do you like Lao food?","คุณชอบอาหารลาวไหม?"],["Does she work here?","เธอทำงานที่นี่เหรอ?"],["Do you have time?","คุณมีเวลาไหม?"]]},
+ ]},
+ {week:"สัปดาห์ที่ 3 — have / want / like + ศัพท์ในชีวิต",items:[
+  {id:"l8",title:"I have… ฉันมี…",sub:"บอกสิ่งที่มี",
+   body:`<h2>บทที่ 8: have / has</h2>
+   <p><b>have</b> = มี (He/She/It ใช้ <b>has</b>)</p>`,
+   ex:[["I have two brothers.","ฉันมีพี่ชายน้องชายสองคน"],["I have a motorcycle.","ฉันมีมอเตอร์ไซค์"],["She has a meeting today.","วันนี้เธอมีประชุม"],["We have a problem.","เรามีปัญหาแล้ว"]]},
+  {id:"l9",title:"I want / I would like",sub:"บอกความต้องการแบบสุภาพ",
+   body:`<h2>บทที่ 9: want กับ would like</h2>
+   <p><b>want</b> = อยากได้ (ตรง ๆ) | <b>would like ('d like)</b> = อยากได้ (สุภาพกว่า ใช้กับลูกค้า/ร้านค้า)</p>
+   <div class="tip">💡 สั่งอาหาร: I'd like a coffee, please. สุภาพกว่า I want a coffee.</div>`,
+   ex:[["I want to learn English.","ฉันอยากเรียนภาษาอังกฤษ"],["I'd like a coffee, please.","ขอกาแฟหนึ่งแก้วค่ะ/ครับ"],["I want to go home.","ฉันอยากกลับบ้าน"],["She wants a new phone.","เธออยากได้โทรศัพท์ใหม่"]]},
+  {id:"l10",title:"like / love + ing",sub:"ชอบทำอะไร",
+   body:`<h2>บทที่ 10: ชอบทำอะไร</h2>
+   <p>บอกว่าชอบ "ทำ" อะไร ให้เติม <b>-ing</b> ท้ายกริยา</p>`,
+   ex:[["I like riding my motorcycle.","ฉันชอบขี่มอเตอร์ไซค์"],["I love eating noodles.","ฉันชอบกินก๋วยเตี๋ยวมาก"],["He likes watching football.","เขาชอบดูบอล"],["Do you like cooking?","คุณชอบทำอาหารไหม?"]]},
+ ]},
+ {week:"สัปดาห์ที่ 4 — บทสนทนาแรกของคุณ",items:[
+  {id:"l11",title:"แนะนำตัวเอง",sub:"Hello! My name is…",
+   body:`<h2>บทที่ 11: แนะนำตัว</h2>
+   <p>รวมทุกอย่างที่เรียนมา มาแนะนำตัวกัน!</p>
+   <div class="tip">💡 ลองพูดตามทีละประโยค แล้วไปฝึกที่แท็บ 🎤 ฝึกพูด ด้วยนะ</div>`,
+   ex:[["Hello! My name is Ann.","สวัสดี! ฉันชื่อแอน"],["I am from Vientiane.","ฉันมาจากเวียงจันทน์"],["I work at a bank.","ฉันทำงานที่ธนาคาร"],["Nice to meet you!","ยินดีที่ได้รู้จัก!"]]},
+  {id:"l12",title:"ถาม-ตอบเบื้องต้น",sub:"What / Where / How",
+   body:`<h2>บทที่ 12: คำถามสำคัญ 3 คำ</h2>
+   <p>• <b>What</b> = อะไร<br>• <b>Where</b> = ที่ไหน<br>• <b>How</b> = อย่างไร/แค่ไหน</p>`,
+   ex:[["What is your name?","คุณชื่ออะไร?"],["Where are you from?","คุณมาจากไหน?"],["How are you?","สบายดีไหม?"],["What do you do?","คุณทำงานอะไร?"]]},
+ ]},
+];
+
+const DECKS={
+ "ตัวเอง & ครอบครัว":[
+  ["name","เนม","ชื่อ","My name is Ann.","ฉันชื่อแอน"],
+  ["family","แฟ-มิ-ลี่","ครอบครัว","I love my family.","ฉันรักครอบครัว"],
+  ["friend","เฟรนด์","เพื่อน","He is my friend.","เขาเป็นเพื่อนฉัน"],
+  ["mother","มา-เธอะ","แม่","My mother cooks well.","แม่ฉันทำอาหารเก่ง"],
+  ["father","ฟา-เธอะ","พ่อ","My father works hard.","พ่อฉันทำงานหนัก"],
+  ["sister","ซิส-เตอะ","พี่สาว/น้องสาว","I have one sister.","ฉันมีพี่สาวหนึ่งคน"],
+  ["brother","บรา-เธอะ","พี่ชาย/น้องชาย","My brother is tall.","พี่ชายฉันตัวสูง"],
+  ["happy","แฮป-ปี้","มีความสุข","I am happy.","ฉันมีความสุข"],
+  ["tired","ไท-เอิด","เหนื่อย","I'm tired today.","วันนี้ฉันเหนื่อย"],
+  ["hungry","ฮัง-กรี","หิว","Are you hungry?","คุณหิวไหม?"],
+ ],
+ "งาน & ธนาคาร":[
+  ["work","เวิร์ค","ทำงาน","I work at a bank.","ฉันทำงานที่ธนาคาร"],
+  ["bank","แบงค์","ธนาคาร","The bank opens at 8.","ธนาคารเปิด 8 โมง"],
+  ["money","มัน-นี่","เงิน","I need money.","ฉันต้องการเงิน"],
+  ["customer","คัส-เตอะ-เมอะ","ลูกค้า","The customer is waiting.","ลูกค้ากำลังรอ"],
+  ["meeting","มี-ทิ่ง","การประชุม","I have a meeting.","ฉันมีประชุม"],
+  ["boss","บอส","หัวหน้า","My boss is kind.","หัวหน้าฉันใจดี"],
+  ["report","รี-พอร์ท","รายงาน","I write a report.","ฉันเขียนรายงาน"],
+  ["busy","บิ-ซี่","ยุ่ง","I am busy now.","ตอนนี้ฉันยุ่งอยู่"],
+  ["account","อะ-เคานท์","บัญชี","Open an account, please.","ขอเปิดบัญชีหน่อยค่ะ"],
+  ["help","เฮลพ์","ช่วย","Can I help you?","ให้ฉันช่วยอะไรไหมคะ?"],
+ ],
+ "ชีวิตประจำวัน":[
+  ["eat","อี๊ท","กิน","I eat rice.","ฉันกินข้าว"],
+  ["drink","ดริ๊งค์","ดื่ม","I drink water.","ฉันดื่มน้ำ"],
+  ["go","โก","ไป","I go to work.","ฉันไปทำงาน"],
+  ["come","คัม","มา","Come here, please.","มานี่หน่อยค่ะ"],
+  ["sleep","สลี๊พ","นอน","I sleep at 10 PM.","ฉันนอนสี่ทุ่ม"],
+  ["wake up","เวค-อัพ","ตื่นนอน","I wake up at 6.","ฉันตื่น 6 โมง"],
+  ["buy","บาย","ซื้อ","I buy food.","ฉันซื้ออาหาร"],
+  ["home","โฮม","บ้าน","I go home.","ฉันกลับบ้าน"],
+  ["today","ทู-เดย์","วันนี้","Today is Monday.","วันนี้วันจันทร์"],
+  ["tomorrow","ทู-มอ-โรว","พรุ่งนี้","See you tomorrow!","เจอกันพรุ่งนี้!"],
+ ],
+};
+
+const SPEAK_LINES=[
+ ["Hello! My name is Ann.","สวัสดี! ฉันชื่อแอน (เปลี่ยนเป็นชื่อคุณได้)"],
+ ["I am from Laos.","ฉันมาจากลาว"],
+ ["I work at a bank.","ฉันทำงานที่ธนาคาร"],
+ ["Nice to meet you.","ยินดีที่ได้รู้จัก"],
+ ["How are you?","สบายดีไหม?"],
+ ["I am fine, thank you.","ฉันสบายดี ขอบคุณ"],
+ ["I like riding my motorcycle.","ฉันชอบขี่มอเตอร์ไซค์"],
+ ["I'd like a coffee, please.","ขอกาแฟหนึ่งแก้วค่ะ"],
+ ["Can I help you?","ให้ฉันช่วยอะไรไหมคะ?"],
+ ["I want to learn English.","ฉันอยากเรียนภาษาอังกฤษ"],
+];
+
+/* ================= STATE ================= */
+let done=store.get('doneLessons',[]);
+let curLesson=null;
+let deckName=Object.keys(DECKS)[0];
+let fcIdx=0;
+let quiz={i:0,score:0,qs:[]};
+let spkIdx=0;
+
+/* ================= STREAK ================= */
+(function(){
+  const today=new Date().toDateString();
+  const last=store.get('lastDay',null);
+  let s=store.get('streak',0);
+  if(last!==today){
+    const y=new Date(Date.now()-864e5).toDateString();
+    s=(last===y)?s+1:1;
+    store.set('streak',s);store.set('lastDay',today);
+  }
+  document.getElementById('streakN').textContent=s;
+})();
+
+/* ================= NAV ================= */
+function go(s){
+  document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));
+  document.getElementById('scr-'+s).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));
+  if(s==='lessons')renderLessons();
+  if(s==='cards')renderDeck();
+  if(s==='quiz')startQuiz();
+  if(s==='speak')renderSpeak();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.s));
+
+function toast(m){
+  const t=document.getElementById('toast');
+  t.textContent=m;t.classList.add('show');
+  clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+/* ================= TTS ================= */
+function say(text){
+  if(!('speechSynthesis'in window)){toast('เบราว์เซอร์นี้ไม่รองรับเสียงพูด');return}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='en-US';u.rate=.85;
+  speechSynthesis.speak(u);
+}
+
+/* ================= LESSONS ================= */
+function renderLessons(){
+  const el=document.getElementById('lessonList');
+  el.innerHTML=LESSONS.map(w=>`
+    <div class="week">
+      <div class="week-tag">${w.week}</div>
+      ${w.items.map((l,i)=>`
+        <div class="lesson ${done.includes(l.id)?'done':''}" onclick="openLesson('${l.id}')">
+          <div class="dot">${done.includes(l.id)?'✓':i+1}</div>
+          <div class="t"><b>${l.title}</b><span>${l.sub}</span></div>
+          <span>›</span>
+        </div>`).join('')}
+    </div>`).join('');
+  updateProgress();
+}
+function findLesson(id){for(const w of LESSONS)for(const l of w.items)if(l.id===id)return l;}
+function openLesson(id){
+  curLesson=findLesson(id);
+  const b=document.getElementById('lessonBody');
+  b.innerHTML=curLesson.body+
+    `<p style="margin-top:14px;font-weight:600">ตัวอย่างประโยค (กด 🔊 ฟังเสียง):</p>`+
+    curLesson.ex.map(e=>`
+      <div class="example">
+        <div class="txt"><div class="en-line en">${e[0]}</div><div class="th-line">${e[1]}</div></div>
+        <button class="spk" onclick="say('${e[0].replace(/'/g,"\\'")}')">🔊</button>
+      </div>`).join('');
+  const btn=document.getElementById('lessonDoneBtn');
+  btn.textContent=done.includes(id)?'✓ เรียนจบแล้ว (แตะเพื่อยกเลิก)':'✓ เรียนจบบทนี้แล้ว';
+  btn.onclick=()=>{
+    if(done.includes(id))done=done.filter(x=>x!==id);
+    else{done.push(id);toast('เก่งมาก! 🎉 บทเรียนสำเร็จ')}
+    store.set('doneLessons',done);openLesson(id);updateProgress();
+  };
+  document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));
+  document.getElementById('scr-lesson').classList.add('active');
+  window.scrollTo(0,0);
+}
+function updateProgress(){
+  const total=LESSONS.reduce((a,w)=>a+w.items.length,0);
+  const p=Math.round(done.length/total*100);
+  document.getElementById('homePg').style.width=p+'%';
+  document.getElementById('homePgTxt').textContent=p;
+}
+updateProgress();
+
+/* ================= FLASHCARDS ================= */
+function renderDeck(){
+  const chips=document.getElementById('deckChips');
+  chips.innerHTML=Object.keys(DECKS).map(n=>
+    `<button class="chip ${n===deckName?'on':''}" onclick="pickDeck('${n}')">${n}</button>`).join('');
+  fcIdx=Math.min(fcIdx,DECKS[deckName].length-1);
+  showCard();
+}
+function pickDeck(n){deckName=n;fcIdx=0;renderDeck();}
+function showCard(){
+  const d=DECKS[deckName],c=d[fcIdx];
+  document.getElementById('fc').classList.remove('flip');
+  document.getElementById('fcWord').textContent=c[0];
+  document.getElementById('fcPhon').textContent='('+c[1]+')';
+  document.getElementById('fcMean').textContent=c[2];
+  document.getElementById('fcSample').textContent=c[3];
+  document.getElementById('fcSampleTh').textContent=c[4];
+  document.getElementById('fcCount').textContent=(fcIdx+1)+' / '+d.length+' — '+deckName;
+}
+function fcMove(n){
+  const d=DECKS[deckName];
+  fcIdx=(fcIdx+n+d.length)%d.length;
+  showCard();
+}
+function speakWord(){say(DECKS[deckName][fcIdx][0]);}
+
+/* ================= QUIZ ================= */
+function startQuiz(){
+  const all=Object.values(DECKS).flat();
+  const pool=[...all].sort(()=>Math.random()-.5).slice(0,8);
+  quiz={i:0,score:0,qs:pool.map(c=>{
+    const wrong=all.filter(x=>x[2]!==c[2]).sort(()=>Math.random()-.5).slice(0,2).map(x=>x[2]);
+    return{word:c[0],ans:c[2],opts:[c[2],...wrong].sort(()=>Math.random()-.5)};
+  })};
+  showQ();
+}
+function showQ(){
+  const card=document.getElementById('quizCard');
+  if(quiz.i>=quiz.qs.length){
+    const pct=Math.round(quiz.score/quiz.qs.length*100);
+    card.innerHTML=`<div class="q-result">
+      <div class="big">${pct>=80?'🏆':pct>=50?'💪':'📖'}</div>
+      <h2>ได้ ${quiz.score}/${quiz.qs.length} ข้อ</h2>
+      <p style="margin:8px 0 14px">${pct>=80?'เยี่ยมมาก! เก่งขึ้นทุกวันเลย':pct>=50?'ดีมาก! ทบทวนอีกนิดนะ':'ไม่เป็นไร กลับไปท่องศัพท์แล้วมาลองใหม่นะคะ'}</p>
+      <button class="btn" onclick="startQuiz()">🔄 เล่นอีกรอบ</button>
+    </div>`;
+    return;
+  }
+  const q=quiz.qs[quiz.i];
+  card.innerHTML=`
+    <p class="muted">ข้อ ${quiz.i+1}/${quiz.qs.length} — คำนี้แปลว่าอะไร?</p>
+    <div class="q-word en">${q.word} <button class="spk" onclick="say('${q.word}')">🔊</button></div>
+    <div id="quizOpts">${q.opts.map(o=>`<button class="opt" onclick="pick(this,'${o.replace(/'/g,"\\'")}')">${o}</button>`).join('')}</div>`;
+}
+function pick(btn,val){
+  const q=quiz.qs[quiz.i];
+  document.querySelectorAll('.opt').forEach(b=>{
+    b.disabled=true;
+    if(b.textContent===q.ans)b.classList.add('correct');
+  });
+  if(val===q.ans){quiz.score++;}
+  else btn.classList.add('wrong');
+  setTimeout(()=>{quiz.i++;showQ();},900);
+}
+
+/* ================= SPEAKING ================= */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,recOn=false;
+function renderSpeak(){
+  const [en,th]=SPEAK_LINES[spkIdx];
+  document.getElementById('spkTarget').textContent=en;
+  document.getElementById('spkTargetTh').textContent=th;
+  document.getElementById('heard').textContent='ผลที่ระบบได้ยินจะขึ้นตรงนี้…';
+  document.getElementById('verdict').textContent='';
+  document.getElementById('spkNote').textContent=SR?'':
+    '⚠️ เบราว์เซอร์นี้ไม่รองรับการฟังเสียง แนะนำเปิดด้วย Chrome บนมือถือค่ะ (แต่ยังกดฟังตัวอย่างแล้วพูดตามได้นะ)';
+}
+function speakTarget(){say(SPEAK_LINES[spkIdx][0]);}
+function spkMove(n){spkIdx=(spkIdx+n+SPEAK_LINES.length)%SPEAK_LINES.length;renderSpeak();}
+function norm(s){return s.toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();}
+function toggleRec(){
+  if(!SR){toast('เบราว์เซอร์นี้ไม่รองรับ ลองใช้ Chrome นะคะ');return}
+  if(recOn){rec.stop();return}
+  rec=new SR();rec.lang='en-US';rec.interimResults=false;
+  const mic=document.getElementById('micBtn');
+  rec.onstart=()=>{recOn=true;mic.classList.add('rec');document.getElementById('heard').textContent='🎧 กำลังฟัง… พูดได้เลย!'};
+  rec.onend=()=>{recOn=false;mic.classList.remove('rec')};
+  rec.onerror=e=>{recOn=false;mic.classList.remove('rec');
+    document.getElementById('heard').textContent=e.error==='not-allowed'?'⚠️ กรุณาอนุญาตให้ใช้ไมโครโฟนก่อนนะคะ':'ลองใหม่อีกครั้งนะคะ'};
+  rec.onresult=e=>{
+    const heard=e.results[0][0].transcript;
+    document.getElementById('heard').textContent='🗣️ "'+heard+'"';
+    const target=norm(SPEAK_LINES[spkIdx][0]),got=norm(heard);
+    const tw=target.split(' '),gw=got.split(' ');
+    const hit=tw.filter(w=>gw.includes(w)).length;
+    const score=Math.round(hit/tw.length*100);
+    const v=document.getElementById('verdict');
+    if(score>=80){v.textContent='✅ เยี่ยมมาก! ('+score+'%)';v.className='verdict ok';toast('พูดเก่งมาก! 🎉')}
+    else if(score>=50){v.textContent='🙂 ใกล้แล้ว! ('+score+'%) ลองอีกครั้งนะ';v.className='verdict no'}
+    else{v.textContent='💪 ลองฟังตัวอย่างแล้วพูดตามช้า ๆ นะคะ ('+score+'%)';v.className='verdict no'}
+  };
+  rec.start();
+}
+renderSpeak();
+</script>
+</body>
+</html>
